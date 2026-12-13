@@ -27,7 +27,13 @@ for (const group of "abcde") {
   }
 }
 
-const entries = Object.fromEntries(positions);
-const output = `export const openings: Record<string, string> = ${JSON.stringify(entries, null, 2)};\n`;
+const families = new Map();
+for (const [hash, title] of positions) {
+  if (!families.has(title)) families.set(title, []);
+  families.get(title).push(hash.padStart(16, "0"));
+}
+const entries = Object.fromEntries(Array.from(families, ([title, hashes]) =>
+  [title, Buffer.from(hashes.join(""), "hex").toString("base64")]));
+const output = `export const families: Record<string, string> = ${JSON.stringify(entries, null, 2)};\n`;
 writeFileSync(new URL("../src/game/openings.generated.ts", import.meta.url), output);
-console.log(`${positions.size} positions, ${new Set(positions.values()).size} titles`);
+console.log(`${positions.size} positions, ${families.size} titles`);

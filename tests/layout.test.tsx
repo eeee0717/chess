@@ -17,10 +17,11 @@ for (const platform of ["ios", "android"] as const) {
 }
 
 for (const platform of ["macos", "windows", "linux", "web"] as const) {
-  test(`${platform} places the game panel beside the board in wide windows`, async () => {
+  test(`${platform} centers the board and game panel together in wide windows`, async () => {
     const app = await open("../App.tsx", { platform, width: 1280, height: 820 });
     const board = app.layout("id:chessboard")!;
-    expect(board.x + board.width / 2).toBe(1280 / 2);
+    const sidebar = app.layout("id:sidebar")!;
+    expect(board.x - 3).toBe(1280 - sidebar.x - sidebar.width);
     expect(app.layout("text:初始局面")!.x).toBeGreaterThan(board.x + board.width);
     await app.press("id:e2");
     if (platform !== "web") {
@@ -31,16 +32,28 @@ for (const platform of ["macos", "windows", "linux", "web"] as const) {
   });
 }
 
-test("resizing keeps the board centered and the game actions in view", async () => {
+test("resizing centers the entire game and keeps the actions in view", async () => {
   const app = await open("../App.tsx", { width: 1440, height: 900 });
-  for (const width of [1440, 1024, 960, 390, 1600]) {
+  await app.press("id:e2");
+  await app.press("id:e4");
+  for (const width of [1440, 1281, 1024, 960, 861, 860, 859, 604, 390, 320, 266, 1600]) {
     await app.setViewport(width, 900);
     const board = app.layout("id:chessboard")!;
     const action = app.layout("text:投降")!;
-    expect(board.x + board.width / 2).toBe(width / 2);
+    const sidebar = app.layout("id:sidebar")!;
+    const right = sidebar.x + sidebar.width;
+    expect(Math.abs((board.x - 3 + right) / 2 - width / 2)).toBeLessThanOrEqual(0.5);
+    expect(board.width).toBe(board.height);
+    expect(right + 4).toBeLessThanOrEqual(width - 16);
+    expect(app.texts()).toContain("King's Pawn Opening");
     expect(action.x + action.width).toBeLessThan(width);
-    if (width < 1024) expect(action.y).toBeGreaterThan(board.y + board.height);
-    else expect(action.x).toBeGreaterThan(board.x + board.width);
+    if (width < 860) {
+      expect(sidebar.x).toBe(board.x - 3);
+      expect(sidebar.width).toBe(board.width + 6);
+      expect(sidebar.y).toBeGreaterThan(board.y + board.height);
+    } else {
+      expect(sidebar.x).toBeGreaterThan(board.x + board.width);
+    }
   }
 });
 

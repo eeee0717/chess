@@ -1,11 +1,28 @@
 import { expect, open, test } from "nsh/test";
 
+test("history appends each new round below the previous one and follows the latest move", async () => {
+  const app = await open("../App.tsx", { width: 390, height: 740 });
+  for (const square of ["e2", "e4", "e7", "e5", "g1", "f3"]) await app.press(`id:${square}`);
+  expect(app.layout("text:1.")!.y).toBeLessThan(app.layout("text:2.")!.y);
+  expect(app.layout("text:e4")!.y).toBe(app.layout("text:e5")!.y);
+  expect(app.layout("text:e5")!.y).toBeLessThan(app.layout("text:Nf3")!.y);
+  for (const square of ["b8", "c6", "f1", "c4", "g8", "f6", "d2", "d3", "f8", "c5"]) await app.press(`id:${square}`);
+  const history = app.layout("id:move-history")!;
+  const latest = app.layout("text:Bc5")!;
+  expect(latest.y).toBeGreaterThanOrEqual(history.y);
+  expect(latest.y + latest.height).toBeLessThanOrEqual(history.y + history.height);
+});
+
 test("dragging works for both colors and ignores illegal drops", async () => {
   const app = await open("../App.tsx");
   expect(app.texts()).toContain("初始局面");
   const size = app.layout("id:e2")!.width;
-  await app.drag("id:e2", { x: 0, y: -3 * size });
-  expect(app.texts()).toContain("等待第一步");
+  for (const [from, dx, dy] of [["e2", 0, -3], ["a2", -1, 0], ["h2", 1, -1], ["b1", 0, 1]] as const) {
+    await app.drag(`id:${from}`, { x: dx * size, y: dy * size });
+    expect(app.layout("id:dragged")).toBeNull();
+    expect(app.texts()).toContain("等待第一步");
+    expect(app.texts()).toContain("白方走棋");
+  }
   await app.drag("id:e2", { x: 0, y: -2 * size });
   expect(app.texts()).toContain("e4");
   expect(app.texts()).not.toContain("1 步");
@@ -34,13 +51,18 @@ test("declining a draw continues play and accepting ends the game", async () => 
   expect(app.texts()).toContain("白方走棋");
 });
 
-test("capture markers include en passant and disappear after the capture", async () => {
-  const app = await open("../App.tsx");
-  for (const square of ["e2", "e4", "a7", "a6", "e4", "e5", "d7", "d5", "e5"]) {
-    await app.press(`id:${square}`);
-  }
-  expect(app.layout("id:capture")).not.toBeNull();
-  await app.press("id:d6");
-  expect(app.texts()).toContain("exd6");
-  expect(app.layout("id:capture")).toBeNull();
-});
+for (const [moves, target, san] of [
+  ["e2 e4 d7 d5 e4", "d5", "exd5"],
+  ["e2 e4 d7 d5 g1 f3 d5", "e4", "dxe4"],
+  ["e2 e4 a7 a6 e4 e5 d7 d5 e5", "d6", "exd6"],
+  ["a2 a3 e7 e5 a3 a4 e5 e4 d2 d4 e4", "d3", "exd3"],
+]) {
+  test(`capture marker covers only the capture square and clears after ${san}`, async () => {
+    const app = await open("../App.tsx");
+    for (const square of moves.split(" ")) await app.press(`id:${square}`);
+    expect(app.layout("id:capture")).toEqual(app.layout(`id:${target}`));
+    await app.press(`id:${target}`);
+    expect(app.texts()).toContain(san);
+    expect(app.layout("id:capture")).toBeNull();
+  });
+}

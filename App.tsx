@@ -27,19 +27,19 @@ function App() {
   const game = createGame();
   const width = () => windowSize().width - safeArea().left - safeArea().right;
   const height = () => windowSize().height - safeArea().top - safeArea().bottom;
-  const sideGap = 24;
-  const margin = 24;
-  const minSidebar = 248;
+  const sideGap = 36;
+  const sidebarWidth = 332;
   const minBoard = 424;
   const border = 6;
-  const maxBoard = () => width() - 2 * (margin + sideGap + minSidebar) - border;
-  const compact = () => maxBoard() < minBoard;
+  const compactInset = 16 + 4;
+  const maxBoard = () => width() - 2 * 28 - sideGap - sidebarWidth - border;
+  const compact = () => width() < 860;
   const cell = computed(() => {
-    const available = compact() ? Math.min(width() - 42, 560) : Math.min(maxBoard(), Math.max(minBoard, height() - 184), 704);
-    return Math.max(28, Math.floor(available / 8));
+    const available = compact() ? Math.min(width() - 2 * compactInset - border, 560)
+      : Math.min(maxBoard(), Math.max(minBoard, height() - 184), 704);
+    return Math.max(27, Math.floor(available / 8));
   });
   const edge = () => cell() * 8 + border;
-  const sidebarWidth = () => compact() ? edge() : Math.min(332, Math.floor((width() - edge()) / 2) - margin - sideGap);
   const sidebarHeight = () => compact() ? Math.max(276, Math.min(328, height() - edge() - 66 - 3 * 16)) : edge();
   return (
     <View class="flex-1 bg-background text-foreground" style={{
@@ -54,12 +54,9 @@ function App() {
       }} />
       <Header compact={compact()} />
       <Scroll class="flex-1" contentClass={compact() ? "grow items-center py-4" : "grow items-center justify-center py-6"}>
-        <View style={{
-          flexDirection: compact() ? "column" : "row", gap: compact() ? 16 : sideGap,
-          paddingLeft: compact() ? 0 : sidebarWidth() + sideGap,
-        }}>
+        <View style={{ flexDirection: compact() ? "column" : "row", gap: compact() ? 16 : sideGap }}>
           <Board size={cell()} game={game} />
-          <View style={{ width: sidebarWidth(), height: sidebarHeight(), gap: compact() ? 16 : 24 }}>
+          <View testID="sidebar" style={{ width: compact() ? edge() : sidebarWidth, height: sidebarHeight(), gap: compact() ? 16 : 24 }}>
             <MoveHistory game={game} />
             <GameActions game={game} />
           </View>

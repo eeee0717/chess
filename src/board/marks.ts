@@ -16,17 +16,14 @@ export function squareAt(point: Point): Square | undefined {
   return SQUARES[row * 8 + column];
 }
 
-function center(square: Square) {
-  const offset = SQUARES.indexOf(square);
-  return { x: offset % 8 + 0.5, y: Math.floor(offset / 8) + 0.5 };
-}
+const centers = new Map(SQUARES.map((square, index) =>
+  [square, { x: index % 8 + 0.5, y: Math.floor(index / 8) + 0.5 }] as const));
 
 function snap(from: Square, pointer: Point) {
-  const origin = center(from);
+  const origin = centers.get(from)!;
   let nearest = from;
   let distance = Infinity;
-  for (const square of SQUARES) {
-    const point = center(square);
+  for (const [square, point] of centers) {
     const dx = Math.abs(point.x - origin.x);
     const dy = Math.abs(point.y - origin.y);
     if (dx && dy && dx !== dy && dx * dy !== 2) continue;
@@ -62,7 +59,7 @@ export function createMarks() {
       origin = square;
       free = false;
     }
-    if (!origin) return;
+    if (!origin) return preview.set(undefined);
     if (!square) free = true;
     const to = free ? square : snap(origin, event);
     const next = to && { from: origin, to, color: event.color };
@@ -83,8 +80,8 @@ export function createMarks() {
     context.scale(size, size);
     for (const mark of [...marks(), preview()]) {
       if (!mark) continue;
-      const start = center(mark.from);
-      const end = center(mark.to);
+      const start = centers.get(mark.from)!;
+      const end = centers.get(mark.to)!;
       context.save();
       context.translate(start.x, start.y);
       context.globalAlpha = mark === preview() ? 0.58 : 0.83;

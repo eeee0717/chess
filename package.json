@@ -16,6 +16,8 @@
     "build:ios-simulator": "npm run icon:ios && nsh package --target ios-simulator --icon .nsh/ios-icon.png --out .nsh/out/ios-simulator",
     "build:android": "nsh package --target android --out .nsh/out/android",
     "test": "nsh test",
+    "bench": "nsh test scripts/bench.test.ts",
+    "prove": "node scripts/prove.mjs",
     "preview": "python3 -m http.server 8765 --bind 127.0.0.1 --directory .nsh/out/Chess",
     "lint": "node ../../08_Rust/nsh-neobrutalism/lint/cli.mjs App.tsx src"
   },

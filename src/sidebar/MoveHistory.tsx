@@ -1,4 +1,4 @@
-import { Image, Scroll, Text, token, View } from "nsh";
+import { Image, Scroll, type ScrollRef, Text, token, View } from "nsh";
 import { Icon } from "nsh-icon";
 import { BookOpen } from "nsh-icon-lucide";
 import { trail } from "../art";
@@ -8,6 +8,8 @@ import { ink, panel, paper } from "../theme";
 export function MoveHistory(props: { game: Game }) {
   const state = props.game.position;
   const moves = () => state().moves;
+  let history: ScrollRef | undefined;
+  const showLatest = () => history?.scrollToEnd({ animated: false });
   return (
     <View class={`${panel} flex-1 min-h-0`}>
       <View class="flex-row items-center gap-2 border-b-2 border-border px-3 h-14 shrink-0">
@@ -33,14 +35,16 @@ export function MoveHistory(props: { game: Game }) {
           <Text class="font-semibold text-base">等待第一步</Text>
         </View>
       ) : (
-        <Scroll class="flex-1" contentClass="p-3 gap-1">
-          {moves().filter((_, index) => index % 2 === 0).map((move, index) => (
-            <View class={`flex-row px-3 h-10 items-center rounded-(--radius) ${index * 2 + 2 >= moves().length ? "bg-background" : "bg-secondary"}`}>
-              <Text class="w-12 text-sm opacity-70">{`${index + 1}.`}</Text>
-              <Text class="flex-1 font-bold">{move.san}</Text>
-              <Text class="flex-1 font-bold">{moves()[index * 2 + 1]?.san ?? "…"}</Text>
-            </View>
-          )).reverse()}
+        <Scroll testID="move-history" class="flex-1" ref={node => { history = node; }} onLayout={showLatest}>
+          <View class="p-3 gap-1" onLayout={showLatest}>
+            {moves().filter((_, index) => index % 2 === 0).map((move, index) => (
+              <View class={`flex-row px-3 h-10 items-center rounded-(--radius) ${index * 2 + 2 >= moves().length ? "bg-background" : "bg-secondary"}`}>
+                <Text class="w-12 text-sm opacity-70">{`${index + 1}.`}</Text>
+                <Text class="flex-1 font-bold">{move.san}</Text>
+                <Text class="flex-1 font-bold">{moves()[index * 2 + 1]?.san ?? "…"}</Text>
+              </View>
+            ))}
+          </View>
         </Scroll>
       )}
     </View>
