@@ -1,0 +1,14 @@
+{
+  "name": "Chess",
+  "id": "io.github.eeee0717.chessweb",
+  "appearance": "light",
+  "web": { "host": "src/board/board-host.js" },
+  "icon": { "web": "assets/icon.png" },
+  "version": "1.0.0",
+  "build": 1,
+  "dependencies": {
+    "nsh-neobrutalism": {
+      "path": "../../08_Rust/nsh-neobrutalism"
+    }
+  }
+}

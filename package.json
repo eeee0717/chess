@@ -1,0 +1,12 @@
+{
+  "name": "chess_web",
+  "private": true,
+  "scripts": {
+    "build": ". ../../08_Rust/nsh-neobrutalism/scripts/web-env.sh && nsh package --target web",
+    "preview": "python3 -m http.server 8765 --bind 127.0.0.1 --directory .nsh/out/Chess",
+    "lint": "node ../../08_Rust/nsh-neobrutalism/lint/cli.mjs App.tsx src"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0"
+  }
+}
