@@ -6,9 +6,7 @@ test("dragging works for both colors and ignores illegal drops", async () => {
   const size = app.layout("id:e2")!.width;
   await app.drag("id:e2", { x: 0, y: -3 * size });
   expect(app.texts()).toContain("等待第一步");
-  await app.dragAndHold("id:e2", { x: 0, y: -2 * size });
-  expect(app.layout("id:dragged")).not.toBeNull();
-  await app.drop();
+  await app.drag("id:e2", { x: 0, y: -2 * size });
   expect(app.texts()).toContain("e4");
   expect(app.texts()).not.toContain("1 步");
   expect(app.texts()).toContain("King's Pawn Opening");

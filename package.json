@@ -1,8 +1,21 @@
 {
-  "name": "chess_web",
+  "name": "chess",
   "private": true,
   "scripts": {
-    "build": ". ../../08_Rust/nsh-neobrutalism/scripts/web-env.sh && nsh package --target web",
+    "dev": "nsh run",
+    "dev:ios": "nsh run --target ios",
+    "dev:android": "nsh run --target android",
+    "dev:web": ". ../../08_Rust/nsh-neobrutalism/scripts/web-env.sh && nsh run --target web",
+    "build": "npm run build:web",
+    "build:web": ". ../../08_Rust/nsh-neobrutalism/scripts/web-env.sh && nsh package --target web",
+    "build:macos": "nsh package --target macos --out .nsh/out/macos",
+    "build:windows": "nsh package --target windows --out .nsh/out/windows",
+    "build:linux": "nsh package --target linux --out .nsh/out/linux",
+    "icon:ios": "mkdir -p .nsh && sips -z 1024 1024 assets/icon.png --out .nsh/ios-icon.png",
+    "build:ios": "npm run icon:ios && nsh package --target ios --icon .nsh/ios-icon.png --out .nsh/out/ios",
+    "build:ios-simulator": "npm run icon:ios && nsh package --target ios-simulator --icon .nsh/ios-icon.png --out .nsh/out/ios-simulator",
+    "build:android": "nsh package --target android --out .nsh/out/android",
+    "test": "nsh test",
     "preview": "python3 -m http.server 8765 --bind 127.0.0.1 --directory .nsh/out/Chess",
     "lint": "node ../../08_Rust/nsh-neobrutalism/lint/cli.mjs App.tsx src"
   },

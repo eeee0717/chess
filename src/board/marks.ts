@@ -2,7 +2,8 @@ import { SQUARES, type Square } from "chess.js";
 import { signal, type CanvasRenderingContext2D, type Point } from "nsh";
 
 const brushes = { green: "#078742", red: "#CF303A", blue: "#1555CE", yellow: "#E99500" };
-type Mark = { from: Square; to: Square; color: keyof typeof brushes };
+export type MarkColor = keyof typeof brushes;
+type Mark = { from: Square; to: Square; color: MarkColor };
 export type DrawingEvent = { phase: "cancel" } | (Point & {
   phase: "start" | "move" | "end";
   color: Mark["color"];

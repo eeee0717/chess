@@ -1,4 +1,5 @@
-import { ink, lavender, yellow } from "./theme";
+import { defaultPalette } from "nsh-neobrutalism/theme";
+import { ink, paper, yellow } from "./theme";
 
 export const pieceNames = { p: "兵", n: "马", b: "象", r: "车", k: "王", q: "后" };
 
@@ -9,8 +10,8 @@ function svg(width: number, height: number, drawing: string) {
 
 function chessman(piece: string) {
   const white = piece === piece.toUpperCase();
-  const fill = white ? "#FFFFFF" : ink;
-  const line = white ? ink : "#FFFEF9";
+  const fill = white ? paper : ink;
+  const line = white ? ink : paper;
   const kind = piece.toLowerCase();
   const shapes: Record<string, string> = {
     p: `<path d="M19 48 C19 43 26 40 26 32 Q22 32 22 29 Q22 27 25 26 A10 10 0 1 1 39 26 Q42 27 42 29 Q42 32 38 32 C38 40 45 43 45 48Z"/>
@@ -41,10 +42,10 @@ export const pieces = Object.fromEntries(
   Array.from("pnbrqkPNBRQK", piece => [piece, chessman(piece)]),
 );
 
-export const trail = svg(96, 56, `
-  <g fill="none" stroke="${ink}" stroke-width="2.6">
+export const trail = (line: string) => svg(96, 56, `
+  <g fill="none" stroke="${line}" stroke-width="2.6">
     <path d="M14 37 Q29 5 46 30 T81 13" stroke-dasharray="4 6"/>
     <circle cx="13" cy="41" r="7" fill="${yellow}"/>
     <path d="M73 9 L83 8 L86 18"/>
-    <path d="M34 6 L42 14 M42 6 L34 14 M78 38 L86 46 M86 38 L78 46" stroke="${lavender}" stroke-width="4"/>
+    <path d="M34 6 L42 14 M42 6 L34 14 M78 38 L86 46 M86 38 L78 46" stroke="${defaultPalette.chart1}" stroke-width="4"/>
   </g>`);

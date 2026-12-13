@@ -1,8 +1,9 @@
-import { Canvas, computed, effect, host, Image, signal, Text, untracked, View, type GestureResponderEvent, type TouchPoint } from "nsh";
+import { Canvas, computed, effect, host, Image, platform, signal, Text, untracked, View, type GestureResponderEvent, type TouchPoint } from "nsh";
 import { SQUARES, type Square } from "chess.js";
 import { pieceNames, pieces } from "../art";
 import type { Game } from "../game/state";
-import { ink, lavender, panel, paper, yellow } from "../theme";
+import { desktopMarks } from "../platform/desktop";
+import { ink, moveHighlights, panel, paper, squareColor, yellow } from "../theme";
 import { createMarks, squareAt, type DrawingEvent } from "./marks";
 
 const indices = Array.from({ length: 8 }, (_, index) => index);
@@ -58,10 +59,11 @@ function Cell(props: CellProps) {
     const { last, check, white } = game.position();
     const occupant = piece();
     if (check && occupant?.type === "k" && (occupant.color === "w") === white) return "#FF8176";
+    const palette = moveHighlights();
     if (game.selected() === square) return yellow;
-    if (props.hovered === square && target()) return "#F9E98D";
-    if (last && (last.from === square || last.to === square)) return dark ? "#EAC362" : "#FFED9B";
-    return dark ? lavender : paper;
+    if (props.hovered === square && target()) return palette.hover;
+    if (last && (last.from === square || last.to === square)) return dark ? palette.lastDark : palette.lastLight;
+    return squareColor(dark);
   });
   const labelSize = () => Math.max(8, Math.round(props.size * 0.16));
   const inset = () => props.size < 60 ? 2 : 4;
@@ -81,8 +83,8 @@ function Cell(props: CellProps) {
       onPanStart={draggable() ? () => props.pickUp(square, artwork()!) : undefined}
       class="items-center justify-center focus-visible:ring-2 focus-visible:ring-ring"
       style={{ width: props.size, height: props.size, backgroundColor: background(), cursor: props.dragging ? "grabbing" : draggable() ? "grab" : "pointer" }}>
-      {props.column === 0 && <Text class="absolute top-0 font-bold" style={{ left: inset(), fontSize: labelSize(), color: "#524B74", pointerEvents: "none" }}>{square[1]}</Text>}
-      {props.row === 7 && <Text class="absolute bottom-0 font-bold" style={{ right: inset(), fontSize: labelSize(), color: "#524B74", pointerEvents: "none" }}>{square[0]}</Text>}
+      {props.column === 0 && <Text class="absolute top-0 font-bold text-primary-foreground" style={{ left: inset(), fontSize: labelSize(), pointerEvents: "none" }}>{square[1]}</Text>}
+      {props.row === 7 && <Text class="absolute bottom-0 font-bold text-primary-foreground" style={{ right: inset(), fontSize: labelSize(), pointerEvents: "none" }}>{square[0]}</Text>}
       {piece() && <Image src={artwork()} fadeDuration={0} style={{ width: pieceSize(), height: pieceSize(), pointerEvents: "none", opacity: props.dragging === square ? 0.25 : 1 }} />}
       {target() && (target()?.captured ? <CaptureMarker /> :
         <View class="absolute rounded-full" style={{ width: props.size * 0.25, height: props.size * 0.25, backgroundColor: ink, opacity: 0.5 }} />)}
@@ -142,15 +144,19 @@ export function Board(props: { game: Game; size: number }) {
     props.size;
     untracked(cancel);
   });
-  host.on<DrawingEvent>("board.mark", event => {
+  function draw(event: DrawingEvent) {
     if (drag() || game.promotion().length) return;
     if (event.phase === "start") game.selected.set(undefined);
     marks.draw(event);
-  });
+  }
+
+  if (platform.os === "web") host.on<DrawingEvent>("board.mark", draw);
+  const mouse = platform.desktop && platform.os !== "web" ? desktopMarks(() => props.size, draw) : undefined;
 
   return (
     <View class={`${panel} shrink-0`} style={{ borderWidth: 3 }}>
-      <View testID="chessboard" class="overflow-hidden" style={{ borderRadius: 6 }}
+      <View testID="chessboard" class="overflow-hidden" style={{ borderRadius: 2 }}
+        onContextMenu={mouse?.start} onMouseMove={mouse?.move} onMouseUp={mouse?.end} onMouseLeave={mouse?.cancel}
         onTouchMove={track} onTouchEnd={release} onTouchCancel={cancel}>
         {indices.map(row => (
           <View class="flex-row">

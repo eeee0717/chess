@@ -1,9 +1,9 @@
 {
   "name": "Chess",
-  "id": "io.github.eeee0717.chessweb",
-  "appearance": "light",
-  "web": { "host": "src/board/board-host.js" },
-  "icon": { "web": "assets/icon.png" },
+  "id": "io.github.eeee0717.chess",
+  "appearance": "system",
+  "web": { "host": "src/platform/web/board-host.js" },
+  "icon": "assets/icon.png",
   "version": "1.0.0",
   "build": 1,
   "dependencies": {
