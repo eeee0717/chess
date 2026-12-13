@@ -5,9 +5,9 @@
     "dev": "nsh run",
     "dev:ios": "nsh run --target ios",
     "dev:android": "nsh run --target android",
-    "dev:web": ". ../../08_Rust/nsh-neobrutalism/scripts/web-env.sh && nsh run --target web",
+    "dev:web": "node scripts/nsh-tools.mjs run --target web",
     "build": "npm run build:web",
-    "build:web": ". ../../08_Rust/nsh-neobrutalism/scripts/web-env.sh && nsh package --target web",
+    "build:web": "node scripts/nsh-tools.mjs package --target web",
     "build:macos": "nsh package --target macos --out .nsh/out/macos",
     "build:windows": "nsh package --target windows --out .nsh/out/windows",
     "build:linux": "nsh package --target linux --out .nsh/out/linux",
@@ -19,7 +19,7 @@
     "bench": "nsh test scripts/bench.test.ts",
     "prove": "node scripts/prove.mjs",
     "preview": "python3 -m http.server 8765 --bind 127.0.0.1 --directory .nsh/out/Chess",
-    "lint": "node ../../08_Rust/nsh-neobrutalism/lint/cli.mjs App.tsx src"
+    "lint": "node scripts/nsh-tools.mjs lint App.tsx src"
   },
   "dependencies": {
     "chess.js": "1.4.0"

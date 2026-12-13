@@ -2,9 +2,24 @@
 
 用 NSH 和 `nsh-neobrutalism` 构建的跨端同屏双人国际象棋应用。桌面端、手机端和 Web 共用一个入口，`chess.js` 在本地处理走棋和终局判断。对局仅保存在内存中，无需 Pawn 或后端。项目不提供 TUI 版本。
 
+## 快速开始
+
+先安装 Git、Node.js（含 npm）、[NSH CLI](https://github.com/longbridge/nsh) 0.9 和 Rust 工具链。运行以下命令启动当前系统的桌面版。
+
+```sh
+git clone https://github.com/eeee0717/chess.git
+cd chess
+npm ci
+npm run dev
+```
+
+首次运行需要联网。NSH 会根据 `nsh.lock` 自动下载 [nsh-neobrutalism v1.3.0](https://github.com/eeee0717/nsh-neobrutalism/releases/tag/v1.3.0) 和图标模块，无需单独克隆组件库或执行 `nsh add`。首次编译 Rust 模块可能需要几分钟。
+
+运行 Web 版还需要 `rustup target add wasm32-unknown-unknown`，macOS 另需 `brew install llvm`。准备好后运行 `npm run dev:web`。
+
 ## 运行与打包
 
-在 `chess` 目录执行 `npm ci`，然后选择目标平台。桌面端在对应操作系统上开发和打包，`npm run dev` 自动选择本机的桌面窗口。
+桌面端在对应操作系统上开发和打包，`npm run dev` 自动选择本机的桌面窗口。
 
 | 平台 | 开发运行 | 打包 |
 | --- | --- | --- |
@@ -31,7 +46,7 @@ chess/
 │   ├── art.ts     棋子图形、名称和插图
 │   └── theme.ts   共用颜色和面板样式
 ├── assets/        应用图标
-├── scripts/       开局索引生成脚本
+├── scripts/       组件库工具、开局索引生成、基准和模型验证
 └── tests/         页面交互、对局和标记测试
 ```
 
@@ -65,11 +80,11 @@ nsh test
 
 ## 开发环境
 
-项目依赖 NSH 0.9、Node.js、Rust 和本地的 `../../08_Rust/nsh-neobrutalism`，依赖路径在 `nsh.json` 和 `package.json` 中。
+`npm ci` 安装 `chess.js`。NSH 通过 `nsh.json` 和 `nsh.lock` 锁定组件库的 GitHub 标签和提交。Web 和样式检查脚本使用同一份组件库中的工具，支持自定义 `NSH_HOME`。如果首次运行的是这些脚本，它们会先通过 `nsh check` 安装缺失的组件库。
 
 - iOS 需要 macOS、Xcode 和对应的 Rust 目标。打包时用系统工具 `sips` 在 `.nsh/` 生成 1024 像素图标。
 - Android 需要 JDK、Android SDK 和 NDK，设置 `ANDROID_HOME` 并准备设备或模拟器。
-- Web 需要 `wasm32-unknown-unknown` 目标，macOS 上使用 Homebrew LLVM。Web 开发和打包脚本使用 POSIX shell，静态预览使用 Python 3。
+- Web 静态预览使用 Python 3。
 
 运行 `nsh check`、`npm test` 和 `npm run lint` 检查类型、各端布局、对局逻辑和组件样式。`tests/layout.test.tsx` 使用无头环境模拟不同屏幕和安全区域。在实际平台上可执行 `nsh test tests/App.test.tsx --target macos`，按需将 `macos` 替换为对应的目标平台。
 
