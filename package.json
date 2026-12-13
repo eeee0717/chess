@@ -1,25 +1,26 @@
 {
   "name": "chess",
   "private": true,
+  "packageManager": "bun@1.4.0",
   "scripts": {
     "dev": "nsh run",
     "dev:ios": "nsh run --target ios",
     "dev:android": "nsh run --target android",
-    "dev:web": "node scripts/nsh-tools.mjs run --target web",
-    "build": "npm run build:web",
-    "build:web": "node scripts/nsh-tools.mjs package --target web",
+    "dev:web": "bun scripts/nsh-tools.mjs run --target web",
+    "build": "bun run build:web",
+    "build:web": "bun scripts/nsh-tools.mjs package --target web",
     "build:macos": "nsh package --target macos --out .nsh/out/macos",
     "build:windows": "nsh package --target windows --out .nsh/out/windows",
     "build:linux": "nsh package --target linux --out .nsh/out/linux",
     "icon:ios": "mkdir -p .nsh && sips -z 1024 1024 assets/icon.png --out .nsh/ios-icon.png",
-    "build:ios": "npm run icon:ios && nsh package --target ios --icon .nsh/ios-icon.png --out .nsh/out/ios",
-    "build:ios-simulator": "npm run icon:ios && nsh package --target ios-simulator --icon .nsh/ios-icon.png --out .nsh/out/ios-simulator",
+    "build:ios": "bun run icon:ios && nsh package --target ios --icon .nsh/ios-icon.png --out .nsh/out/ios",
+    "build:ios-simulator": "bun run icon:ios && nsh package --target ios-simulator --icon .nsh/ios-icon.png --out .nsh/out/ios-simulator",
     "build:android": "nsh package --target android --out .nsh/out/android",
     "test": "nsh test",
     "bench": "nsh test scripts/bench.test.ts",
-    "prove": "node scripts/prove.mjs",
+    "prove": "bun scripts/prove.mjs",
     "preview": "python3 -m http.server 8765 --bind 127.0.0.1 --directory .nsh/out/Chess",
-    "lint": "node scripts/nsh-tools.mjs lint App.tsx src"
+    "lint": "bun scripts/nsh-tools.mjs lint App.tsx src"
   },
   "dependencies": {
     "chess.js": "1.4.0"

@@ -4,33 +4,33 @@
 
 ## 快速开始
 
-先安装 Git、Node.js（含 npm）、[NSH CLI](https://github.com/longbridge/nsh) 0.9 和 Rust 工具链。运行以下命令启动当前系统的桌面版。
+先安装 Git、[Bun](https://bun.sh/) 1.4、[NSH CLI](https://github.com/longbridge/nsh) 0.9 和 Rust 工具链。运行以下命令启动当前系统的桌面版。
 
 ```sh
 git clone https://github.com/eeee0717/chess.git
 cd chess
-npm ci
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
 
 首次运行需要联网。NSH 会根据 `nsh.lock` 自动下载 [nsh-neobrutalism v1.3.0](https://github.com/eeee0717/nsh-neobrutalism/releases/tag/v1.3.0) 和图标模块，无需单独克隆组件库或执行 `nsh add`。首次编译 Rust 模块可能需要几分钟。
 
-运行 Web 版还需要 `rustup target add wasm32-unknown-unknown`，macOS 另需 `brew install llvm`。准备好后运行 `npm run dev:web`。
+运行 Web 版还需要 `rustup target add wasm32-unknown-unknown`，macOS 另需 `brew install llvm`。准备好后运行 `bun run dev:web`。
 
 ## 运行与打包
 
-桌面端在对应操作系统上开发和打包，`npm run dev` 自动选择本机的桌面窗口。
+桌面端在对应操作系统上开发和打包，`bun run dev` 自动选择本机的桌面窗口。
 
 | 平台 | 开发运行 | 打包 |
 | --- | --- | --- |
-| macOS | `npm run dev` | `npm run build:macos` |
-| Windows | `npm run dev` | `npm run build:windows` |
-| Linux | `npm run dev` | `npm run build:linux` |
-| iOS | `npm run dev:ios` | 模拟器用 `npm run build:ios-simulator`，真机用 `npm run build:ios` |
-| Android | `npm run dev:android` | `npm run build:android` |
-| Web | `npm run dev:web` | `npm run build:web` |
+| macOS | `bun run dev` | `bun run build:macos` |
+| Windows | `bun run dev` | `bun run build:windows` |
+| Linux | `bun run dev` | `bun run build:linux` |
+| iOS | `bun run dev:ios` | 模拟器用 `bun run build:ios-simulator`，真机用 `bun run build:ios` |
+| Android | `bun run dev:android` | `bun run build:android` |
+| Web | `bun run dev:web` | `bun run build:web` |
 
-原生应用产物放在 `.nsh/out/<平台>/`。iOS 真机安装需要配置签名和描述文件。Web 保留 `npm run build` 作为构建别名。构建后用 `npm run preview` 在 `http://127.0.0.1:8765/` 预览 `.nsh/out/Chess/`。
+原生应用产物放在 `.nsh/out/<平台>/`。iOS 真机安装需要配置签名和描述文件。Web 保留 `bun run build` 作为构建别名。构建后用 `bun run preview` 在 `http://127.0.0.1:8765/` 预览 `.nsh/out/Chess/`。
 
 ## 项目结构
 
@@ -74,23 +74,23 @@ chess/
 生成器按 140 个英文名称分组，把 3,865 个局面的完整 64 位哈希按大端序写入各组，再编码成 Base64。`src/game/openings.ts` 在启动时还原查找表，保留 `chess.hash()` 省略前导零的格式。若更新上游数据引起条目数变化，请核对新增和移除的局面，再更新测试中的数量。
 
 ```sh
-node scripts/build-openings.mjs /path/to/chess-openings
-nsh test
+bun scripts/build-openings.mjs /path/to/chess-openings
+bun run test
 ```
 
 ## 开发环境
 
-`npm ci` 安装 `chess.js`。NSH 通过 `nsh.json` 和 `nsh.lock` 锁定组件库的 GitHub 标签和提交。Web 和样式检查脚本使用同一份组件库中的工具，支持自定义 `NSH_HOME`。如果首次运行的是这些脚本，它们会先通过 `nsh check` 安装缺失的组件库。
+`bun install --frozen-lockfile` 按 `bun.lock` 安装 `chess.js`。NSH 通过 `nsh.json` 和 `nsh.lock` 锁定组件库的 GitHub 标签和提交。Web 和样式检查脚本使用同一份组件库中的工具，支持自定义 `NSH_HOME`。如果首次运行的是这些脚本，它们会先通过 `nsh check` 安装缺失的组件库。
 
 - iOS 需要 macOS、Xcode 和对应的 Rust 目标。打包时用系统工具 `sips` 在 `.nsh/` 生成 1024 像素图标。
 - Android 需要 JDK、Android SDK 和 NDK，设置 `ANDROID_HOME` 并准备设备或模拟器。
 - Web 静态预览使用 Python 3。
 
-运行 `nsh check`、`npm test` 和 `npm run lint` 检查类型、各端布局、对局逻辑和组件样式。`tests/layout.test.tsx` 使用无头环境模拟不同屏幕和安全区域。在实际平台上可执行 `nsh test tests/App.test.tsx --target macos`，按需将 `macos` 替换为对应的目标平台。
+运行 `nsh check`、`bun run test` 和 `bun run lint` 检查类型、各端布局、对局逻辑和组件样式。请保留 `run`，让项目脚本调用 NSH 测试运行器。`tests/layout.test.tsx` 使用无头环境模拟不同屏幕和安全区域。在实际平台上可执行 `nsh test tests/App.test.tsx --target macos`，按需将 `macos` 替换为对应的目标平台。
 
 ## 性能与正确性
 
-`npm run bench` 用固定种子 1 生成 400 次合法单方走棋，只累计 NSH 无头环境中 `game.play()` 的耗时。计时后核对全部 SAN 和最终 FEN。比较旧版时，可在 `488acb1` 的独立副本中放入同一份 `scripts/bench.test.ts`，两边各运行三次 `nsh test scripts/bench.test.ts` 并取中位数。
+`bun run bench` 用固定种子 1 生成 400 次合法单方走棋，只累计 NSH 无头环境中 `game.play()` 的耗时。计时后核对全部 SAN 和最终 FEN。比较旧版时，可在 `488acb1` 的独立副本中放入同一份 `scripts/bench.test.ts`，两边各运行三次 `nsh test scripts/bench.test.ts` 并取中位数。
 
 | 落子范围 | `488acb1` | 增量记录 |
 | --- | ---: | ---: |
@@ -100,13 +100,13 @@ nsh test
 
 每步保存 `chess.move()` 返回的走法，复制记录数组以保留旧快照。复制仍随记录长度线性增长，省去了整盘撤回和重放。耗时不含脚本生成走法、选择棋子、界面绘制、启动和加载开局索引。短局与不同设备的收益会有差异。
 
-`npm test` 穷举初始局面的 4,096 组起止格、4,096 组标记中心点，以及双方的四种升变。八个固定种子的对局逐步与独立的 `chess.js` 实例比对棋盘、走法、行棋方和终局。失败时用 `nsh test tests/game.test.ts --filter 'seed 42'` 这样的命令复现对应种子。双方共用规则库，测试无法发现该库自身的所有错误。
+`bun run test` 穷举初始局面的 4,096 组起止格、4,096 组标记中心点，以及双方的四种升变。八个固定种子的对局逐步与独立的 `chess.js` 实例比对棋盘、走法、行棋方和终局。失败时用 `nsh test tests/game.test.ts --filter 'seed 42'` 这样的命令复现对应种子。双方共用规则库，测试无法发现该库自身的所有错误。
 
 本轮复现并修复了三个反例。等待升变时直接提交另一着可以绕过选择，标记期间在盘外重新按下会保留旧预览，宽 604 像素时右侧阴影只留 15 像素空隙。对应回归测试位于 `tests/game.test.ts`、`tests/marks.test.ts` 和 `tests/layout.test.tsx`。
 
 ## 模型验证
 
-安装 Z3 并将 `z3` 加入 `PATH` 后运行 `npm run prove`。`scripts/invariants.smt2` 逐项寻找反例，四个结果都必须为 `unsat`。下列模型手工对应实现，修改布局常量或终局逻辑时需要同步检查。
+安装 Z3 并将 `z3` 加入 `PATH` 后运行 `bun run prove`。`scripts/invariants.smt2` 逐项寻找反例，四个结果都必须为 `unsat`。下列模型手工对应实现，修改布局常量或终局逻辑时需要同步检查。
 
 1. 可用宽度至少 266、可用高度为正的整数像素窗口中，棋盘与棋谱作为一个整体水平居中，中心偏差最多半像素，计入阴影后两侧至少留出 16 像素。可用宽度小于 860 像素时棋谱移到棋盘下方。高度不足时页面可以滚动。
 2. 取整后行列均在 0 到 7 的格子映射到 0 到 63，两个不同格子不会共用索引。

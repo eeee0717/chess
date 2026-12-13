@@ -12,7 +12,7 @@ function openingName(name) {
 }
 
 const directory = process.argv[2];
-if (!directory) throw new Error("Usage: node scripts/build-openings.mjs <chess-openings directory>");
+if (!directory) throw new Error("Usage: bun scripts/build-openings.mjs <chess-openings directory>");
 const positions = new Map();
 for (const group of "abcde") {
   const data = readFileSync(join(directory, `${group}.tsv`), "utf8");
