@@ -7,9 +7,10 @@ export function createHost(player) {
       if (name === "pawn.available") return !!source && typeof Worker !== "undefined";
       if (!source || (name !== "pawn.score" && name !== "pawn.value")) throw new Error(`Unknown host call ${name}`);
       cancelScore?.();
+      const timeout = worker ? 25000 : 120000;
       worker ??= new Worker(new URL(source, document.baseURI), { type: "module" });
       return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => fail("Pawn timed out"), 25000);
+        const timer = setTimeout(() => fail("Pawn timed out"), timeout);
         function finish() {
           clearTimeout(timer);
           cancelScore = undefined;

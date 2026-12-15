@@ -25,7 +25,11 @@ const index = `${root}/index.html`;
 const html = readFileSync(index, "utf8");
 if (!html.includes("</head>")) throw new Error("Unexpected NSH page");
 mkdirSync(`${root}/${directory}`, { recursive: true });
-for (const [name, path] of files) copyFileSync(path, `${root}/${directory}/${name}`);
+for (const [name, path] of files) {
+  const target = `${root}/${directory}/${name}`;
+  copyFileSync(path, target);
+  if (name.endsWith(".wasm")) writeFileSync(`${target}.gz`, gzipSync(readFileSync(path), { level: 9 }));
+}
 const page = html.replace("</head>", `<meta name="pawn-worker" content="./${directory}/worker.mjs">\n</head>`);
 writeFileSync(index, page);
 writeFileSync(`${index}.gz`, gzipSync(page));
