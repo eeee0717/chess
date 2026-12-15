@@ -30,7 +30,8 @@ function App() {
   const available = signal(false);
   const progress = signal<number | null>(null);
   const replies: Record<string, string> = {};
-  const pawn = platform.os === "web" ? pawnOpponent(input => host.call<number[]>("pawn.score", input), replies) : undefined;
+  const workerTimeouts = { timeout: 0 };
+  const pawn = platform.os === "web" ? pawnOpponent(input => host.call<number[]>("pawn.score", input, workerTimeouts), replies) : undefined;
   if (pawn) {
     host.on<number | null>("pawn.progress", progress.set);
     host.call<Record<string, string> | null>("pawn.openings").then(book => {
@@ -40,9 +41,9 @@ function App() {
     }).catch(() => available.set(false));
   }
   const game = createGame(undefined, pawn, async fen =>
-    available() ? host.call<number | null>("pawn.value", pawnInput(fen)) : null);
+    available() ? host.call<number | null>("pawn.value", pawnInput(fen), workerTimeouts) : null);
   effect(() => {
-    if (game.player()) host.call("pawn.prepare").catch(error => console.warn("Pawn loading", String(error)));
+    if (game.player()) host.call("pawn.prepare", null, workerTimeouts).catch(error => console.warn("Pawn loading", String(error)));
   });
   const width = () => windowSize().width - safeArea().left - safeArea().right;
   const height = () => windowSize().height - safeArea().top - safeArea().bottom;
