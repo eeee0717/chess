@@ -49,20 +49,21 @@ interface CellProps {
 
 function Cell(props: CellProps) {
   const game = props.game;
-  const index = props.row * 8 + props.column;
-  const square = SQUARES[index];
-  const piece = () => game.position().board[index];
-  const target = computed(() => game.choices().find(move => move.to === square));
-  const draggable = () => !game.position().over && piece()?.color === (game.position().white ? "w" : "b");
+  const cell = props.row * 8 + props.column;
+  const index = () => game.player() === "b" ? 63 - cell : cell;
+  const square = () => SQUARES[index()];
+  const piece = () => game.position().board[index()];
+  const target = computed(() => game.choices().find(move => move.to === square()));
+  const draggable = () => game.canHumanMove() && piece()?.color === (game.position().white ? "w" : "b");
   const dark = (props.row + props.column) % 2 === 1;
   const background = computed(() => {
     const { last, check, white } = game.position();
     const occupant = piece();
     if (check && occupant?.type === "k" && (occupant.color === "w") === white) return "#FF8176";
     const palette = moveHighlights();
-    if (game.selected() === square) return yellow;
-    if (props.hovered === square && target()) return palette.hover;
-    if (last && (last.from === square || last.to === square)) return dark ? palette.lastDark : palette.lastLight;
+    if (game.selected() === square()) return yellow;
+    if (props.hovered === square() && target()) return palette.hover;
+    if (last && (last.from === square() || last.to === square())) return dark ? palette.lastDark : palette.lastLight;
     return squareColor(dark);
   });
   const labelSize = () => Math.max(8, Math.round(props.size * 0.16));
@@ -70,22 +71,22 @@ function Cell(props: CellProps) {
   const pieceSize = () => props.size * (props.size < 60 ? 0.86 : 0.94);
   const label = () => {
     const occupant = piece();
-    return occupant ? `${square} ${occupant.color === "w" ? "白" : "黑"}${pieceNames[occupant.type]}` : square;
+    return occupant ? `${square()} ${occupant.color === "w" ? "白" : "黑"}${pieceNames[occupant.type]}` : square();
   };
   const artwork = () => {
     const occupant = piece();
     return occupant ? pieces[occupant.color === "w" ? occupant.type.toUpperCase() : occupant.type] : undefined;
   };
   return (
-    <View role="button" testID={square} accessibilityLabel={label()}
-      onPress={() => { props.clearMarks(); game.choose(square); }}
+    <View role="button" testID={square()} accessibilityLabel={label()}
+      onPress={() => { props.clearMarks(); game.choose(square()); }}
       onTouchStart={event => props.start(event, props.column, props.row)}
-      onPanStart={draggable() ? () => props.pickUp(square, artwork()!) : undefined}
+      onPanStart={draggable() ? () => props.pickUp(square(), artwork()!) : undefined}
       class="items-center justify-center focus-visible:ring-2 focus-visible:ring-ring"
       style={{ width: props.size, height: props.size, backgroundColor: background(), cursor: props.dragging ? "grabbing" : draggable() ? "grab" : "pointer" }}>
-      {props.column === 0 && <Text class="absolute top-0 font-bold text-primary-foreground" style={{ left: inset(), fontSize: labelSize(), pointerEvents: "none" }}>{square[1]}</Text>}
-      {props.row === 7 && <Text class="absolute bottom-0 font-bold text-primary-foreground" style={{ right: inset(), fontSize: labelSize(), pointerEvents: "none" }}>{square[0]}</Text>}
-      {piece() && <Image src={artwork()} fadeDuration={0} style={{ width: pieceSize(), height: pieceSize(), pointerEvents: "none", opacity: props.dragging === square ? 0.25 : 1 }} />}
+      {props.column === 0 && <Text class="absolute top-0 font-bold text-primary-foreground" style={{ left: inset(), fontSize: labelSize(), pointerEvents: "none" }}>{square()[1]}</Text>}
+      {props.row === 7 && <Text class="absolute bottom-0 font-bold text-primary-foreground" style={{ right: inset(), fontSize: labelSize(), pointerEvents: "none" }}>{square()[0]}</Text>}
+      {piece() && <Image src={artwork()} fadeDuration={0} style={{ width: pieceSize(), height: pieceSize(), pointerEvents: "none", opacity: props.dragging === square() ? 0.25 : 1 }} />}
       {target() && (target()?.captured ? <CaptureMarker /> :
         <View class="absolute rounded-full" style={{ width: props.size * 0.25, height: props.size * 0.25, backgroundColor: ink, opacity: 0.5 }} />)}
     </View>
@@ -97,7 +98,7 @@ export function Board(props: { game: Game; size: number }) {
   const marks = createMarks();
   const drag = signal<{ from: Square; image: string }>();
   const pointer = signal({ x: 0, y: 0 });
-  const hovered = computed(() => drag() && squareAt(pointer()));
+  const hovered = computed(() => drag() && squareAt(pointer(), game.player() === "b"));
   let origin: { id: number; column: number; row: number } | undefined;
 
   function start(event: GestureResponderEvent, column: number, row: number) {
@@ -113,15 +114,15 @@ export function Board(props: { game: Game; size: number }) {
   }
 
   function pickUp(from: Square, image: string) {
-    if (!origin || drag() || game.promotion().length) return;
+    if (!origin || drag() || !game.canHumanMove()) return;
     marks.clear();
-    game.selected.set(from);
+    game.select(from);
     drag.set({ from, image });
   }
 
   function cancel() {
     origin = undefined;
-    if (drag()) game.selected.set(undefined);
+    if (drag()) game.select();
     drag.set(undefined);
   }
 
@@ -133,7 +134,7 @@ export function Board(props: { game: Game; size: number }) {
     const to = hovered();
     drag.set(undefined);
     if (to && game.choices().some(move => move.to === to)) game.choose(to);
-    else game.selected.set(undefined);
+    else game.select();
   }
 
   effect(() => {
@@ -146,7 +147,7 @@ export function Board(props: { game: Game; size: number }) {
   });
   function draw(event: DrawingEvent) {
     if (drag() || game.promotion().length) return;
-    if (event.phase === "start") game.selected.set(undefined);
+    if (event.phase === "start") game.select();
     marks.draw(event);
   }
 

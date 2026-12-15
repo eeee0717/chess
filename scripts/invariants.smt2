@@ -7,7 +7,7 @@
 (define-fun compact () Bool (< width 860))
 (define-fun inner () Int
   (ite compact (smaller (- width (* 2 (+ 16 4)) 6) 560)
-    (smaller available (smaller (larger 424 (- height 184)) 704))))
+    (smaller available (smaller (larger 424 (- height 200)) 704))))
 (define-fun cell () Int (larger 27 (div inner 8)))
 (define-fun edge () Int (+ (* 8 cell) 6))
 (define-fun full () Int (ite compact edge (+ edge 36 332)))

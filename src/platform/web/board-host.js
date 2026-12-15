@@ -1,5 +1,37 @@
 export function createHost(player) {
-  const host = { call(name) { throw new Error(`Unknown host call ${name}`); } };
+  const source = typeof document !== "undefined" && document.querySelector('meta[name="pawn-worker"]')?.content;
+  let worker;
+  let cancelScore;
+  const host = {
+    call(name, input) {
+      if (name === "pawn.available") return !!source && typeof Worker !== "undefined";
+      if (!source || (name !== "pawn.score" && name !== "pawn.value")) throw new Error(`Unknown host call ${name}`);
+      cancelScore?.();
+      worker ??= new Worker(new URL(source, document.baseURI), { type: "module" });
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => fail("Pawn timed out"), 25000);
+        function finish() {
+          clearTimeout(timer);
+          cancelScore = undefined;
+          worker.onmessage = worker.onerror = null;
+        }
+        function fail(message) {
+          finish();
+          worker.terminate();
+          worker = undefined;
+          reject(new Error(message));
+        }
+        cancelScore = () => fail("Pawn request superseded");
+        worker.onerror = event => fail(event.message);
+        worker.onmessage = ({ data }) => {
+          if (data.error) return fail(data.error);
+          finish();
+          resolve(name === "pawn.value" ? data.value : data.scores);
+        };
+        worker.postMessage(input);
+      });
+    },
+  };
   if (typeof document === "undefined") return host;
 
   const boardAt = event => event.target.closest?.('[data-testid="chessboard"]');

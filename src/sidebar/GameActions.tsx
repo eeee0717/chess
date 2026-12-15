@@ -1,17 +1,28 @@
 import { signal, Text, View } from "nsh";
 import { Icon } from "nsh-icon";
-import { Flag, Handshake, Plus } from "nsh-icon-lucide";
+import { ArrowLeftRight, Flag, Handshake, Plus } from "nsh-icon-lucide";
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "nsh-neobrutalism";
 import { pieceNames } from "../art";
 import type { Ending, Game } from "../game/state";
 
-export function GameActions(props: { game: Game }) {
-  const confirm = signal(false);
+export function GameActions(props: { game: Game; hasPawn: boolean }) {
   const game = props.game;
+  const newGame = signal<"restart" | "switch">();
   const state = game.position;
-  const started = () => state().moves.length > 0;
+  const switchLabel = () => game.player() ? "切换到同屏双人" : "切换到人机对战";
   const pending = signal<Ending>();
   const draw = () => pending() === "draw";
+  const resigning = () => game.player() ? (game.player() === "w" ? "白方" : "黑方") : state().side;
+  const winning = () => resigning() === "白方" ? "黑方" : "白方";
+  function start(action: "restart" | "switch") {
+    newGame.set(undefined);
+    if (action === "switch") game.restart(game.player() ? "local" : "pawn");
+    else game.restart();
+  }
+  function request(action: "restart" | "switch") {
+    if (state().moves.length && !state().over) newGame.set(action);
+    else start(action);
+  }
   function accept() {
     const ending = pending();
     if (ending) game.finish(ending);
@@ -20,34 +31,45 @@ export function GameActions(props: { game: Game }) {
   return (
     <View class="gap-4 shrink-0">
       <View class="flex-row gap-4">
-        <Button variant="neutral" class="flex-1 h-12" disabled={state().over} onPress={() => pending.set("draw")}>
-          <Icon icon={Handshake} size={18} /><Text class="font-bold text-base">和棋</Text>
-        </Button>
+        {game.failed() ? (
+          <Button variant="neutral" class="flex-1 h-12" onPress={game.retry} label="重试" />
+        ) : !game.player() && (
+          <Button variant="neutral" class="flex-1 h-12" disabled={state().over} onPress={() => pending.set("draw")}>
+            <Icon icon={Handshake} size={18} /><Text class="font-bold text-base">和棋</Text>
+          </Button>
+        )}
         <Button variant="neutral" class="flex-1 h-12" disabled={state().over} onPress={() => pending.set("resign")}>
           <Icon icon={Flag} size={18} /><Text class="font-bold text-base">投降</Text>
         </Button>
       </View>
-      <Button class="w-full h-12" onPress={() => started() && !state().over ? confirm.set(true) : game.restart()}>
-        <Icon icon={Plus} size={20} /><Text class="font-bold text-base">新对局</Text>
-      </Button>
+      <View class="flex-row gap-4">
+        <Button class="flex-1 h-12" onPress={() => request("restart")}>
+          <Icon icon={Plus} size={20} /><Text class="font-bold text-base">新对局</Text>
+        </Button>
+        {props.hasPawn && (
+          <Button variant="neutral" class="size-12" size="icon" accessibilityLabel={switchLabel()} onPress={() => request("switch")}>
+            <Icon icon={ArrowLeftRight} size={20} />
+          </Button>
+        )}
+      </View>
       <Dialog open={!!pending()} onOpenChange={open => { if (!open) pending.set(undefined); }}>
         <DialogContent class="w-[300px]" closeButtonAccessibilityLabel="关闭">
-          <DialogTitle>{draw() ? `${state().side}提议和棋` : `${state().side}确认投降？`}</DialogTitle>
+          <DialogTitle>{draw() ? `${state().side}提议和棋` : `${resigning()}确认投降？`}</DialogTitle>
           <DialogDescription>{draw()
             ? `${state().opponent}是否同意和棋？`
-            : `投降后对局结束，${state().opponent}获胜。`}</DialogDescription>
+            : `投降后对局结束，${winning()}获胜。`}</DialogDescription>
           <View class="flex-row gap-3">
             <Button variant="neutral" class="flex-1" label={draw() ? "拒绝" : "取消"} onPress={() => pending.set(undefined)} />
             <Button class="flex-1" label={draw() ? "同意和棋" : "确认投降"} onPress={accept} />
           </View>
         </DialogContent>
       </Dialog>
-      <Dialog open={confirm()} onOpenChange={confirm.set}>
+      <Dialog open={!!newGame()} onOpenChange={open => { if (!open) newGame.set(undefined); }}>
         <DialogContent class="w-[300px]" closeButtonAccessibilityLabel="关闭">
-          <DialogTitle>结束当前对局并重新开始？</DialogTitle>
+          <DialogTitle>{newGame() === "switch" ? `结束当前对局并${switchLabel()}？` : "结束当前对局并重新开始？"}</DialogTitle>
           <View class="flex-row gap-3">
-            <Button variant="neutral" label="继续对局" onPress={() => confirm.set(false)} />
-            <Button label="重新开始" onPress={() => { game.restart(); confirm.set(false); }} />
+            <Button variant="neutral" label="继续对局" onPress={() => newGame.set(undefined)} />
+            <Button label={newGame() === "switch" ? "确认切换" : "重新开始"} onPress={() => start(newGame()!)} />
           </View>
         </DialogContent>
       </Dialog>

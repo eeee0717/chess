@@ -9,11 +9,12 @@ export type DrawingEvent = { phase: "cancel" } | (Point & {
   color: Mark["color"];
 });
 
-export function squareAt(point: Point): Square | undefined {
+export function squareAt(point: Point, flipped = false): Square | undefined {
   const column = Math.floor(point.x);
   const row = Math.floor(point.y);
   if (column < 0 || row < 0 || column >= 8 || row >= 8) return;
-  return SQUARES[row * 8 + column];
+  const index = row * 8 + column;
+  return SQUARES[flipped ? 63 - index : index];
 }
 
 const centers = new Map(SQUARES.map((square, index) =>

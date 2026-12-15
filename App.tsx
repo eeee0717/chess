@@ -1,8 +1,11 @@
-import { Canvas, computed, Image, mount, safeArea, Scroll, Text, token, View, windowSize } from "nsh";
+import { Canvas, computed, host, Image, mount, platform, safeArea, Scroll, signal, Text, token, View, windowSize } from "nsh";
 import { applyTheme } from "nsh-neobrutalism/theme";
 import { AppearanceToggle } from "./src/AppearanceToggle";
 import { pieces } from "./src/art";
 import { Board } from "./src/board/Board";
+import { CapturedPieces } from "./src/board/CapturedPieces";
+import { EvaluationBar } from "./src/board/EvaluationBar";
+import { pawnInput, pawnOpponent } from "./src/engine/pawn";
 import { createGame } from "./src/game/state";
 import { GameActions } from "./src/sidebar/GameActions";
 import { MoveHistory } from "./src/sidebar/MoveHistory";
@@ -24,7 +27,11 @@ function Header(props: { compact: boolean }) {
 }
 
 function App() {
-  const game = createGame();
+  const available = signal(false);
+  const pawn = platform.os === "web" ? pawnOpponent(input => host.call<number[]>("pawn.score", input)) : undefined;
+  if (pawn) host.call<boolean>("pawn.available").then(available.set).catch(() => available.set(false));
+  const game = createGame(undefined, pawn, async fen =>
+    available() ? host.call<number | null>("pawn.value", pawnInput(fen)) : null);
   const width = () => windowSize().width - safeArea().left - safeArea().right;
   const height = () => windowSize().height - safeArea().top - safeArea().bottom;
   const sideGap = 36;
@@ -36,11 +43,12 @@ function App() {
   const compact = () => width() < 860;
   const cell = computed(() => {
     const available = compact() ? Math.min(width() - 2 * compactInset - border, 560)
-      : Math.min(maxBoard(), Math.max(minBoard, height() - 184), 704);
+      : Math.min(maxBoard(), Math.max(minBoard, height() - 200), 704);
     return Math.max(27, Math.floor(available / 8));
   });
   const edge = () => cell() * 8 + border;
-  const sidebarHeight = () => compact() ? Math.max(276, Math.min(328, height() - edge() - 66 - 3 * 16)) : edge();
+  const playerHeight = () => compact() ? (height() - edge() >= 450 ? 48 : 40) : 56;
+  const sidebarHeight = () => compact() ? Math.max(260, Math.min(328, height() - edge() - 66 - 2 * playerHeight() - 24)) : edge();
   return (
     <View class="flex-1 bg-background text-foreground" style={{
       paddingBottom: safeArea().bottom,
@@ -53,12 +61,19 @@ function App() {
         }
       }} />
       <Header compact={compact()} />
-      <Scroll class="flex-1" contentClass={compact() ? "grow items-center py-4" : "grow items-center justify-center py-6"}>
-        <View style={{ flexDirection: compact() ? "column" : "row", gap: compact() ? 16 : sideGap }}>
-          <Board size={cell()} game={game} />
+      <Scroll class="flex-1" contentClass={compact() ? "grow items-center pt-1 pb-4" : "grow items-center justify-center"}>
+        <View class="items-center" style={{ flexDirection: compact() ? "column" : "row", gap: compact() ? 4 : sideGap }}>
+          <View>
+            <CapturedPieces game={game} bottom={false} width={edge()} height={playerHeight()} />
+            <View>
+              {game.evaluation() && <EvaluationBar game={game} height={edge()} compact={compact()} />}
+              <Board size={cell()} game={game} />
+            </View>
+            <CapturedPieces game={game} bottom={true} width={edge()} height={playerHeight()} />
+          </View>
           <View testID="sidebar" style={{ width: compact() ? edge() : sidebarWidth, height: sidebarHeight(), gap: compact() ? 16 : 24 }}>
-            <MoveHistory game={game} />
-            <GameActions game={game} />
+            <MoveHistory game={game} challenge={available() ? () => game.restart("pawn") : undefined} />
+            <GameActions game={game} hasPawn={available()} />
           </View>
         </View>
       </Scroll>

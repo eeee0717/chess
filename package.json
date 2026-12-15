@@ -9,6 +9,8 @@
     "dev:web": "bun scripts/nsh-tools.mjs run --target web",
     "build": "bun run build:web",
     "build:web": "bun scripts/nsh-tools.mjs package --target web",
+    "build:pawn": "bun scripts/build-pawn.mjs",
+    "dev:pawn": "bun run build:pawn && python3 -m http.server 8766 --bind 127.0.0.1 --directory .nsh/pawn-web/Chess",
     "build:macos": "nsh package --target macos --out .nsh/out/macos",
     "build:windows": "nsh package --target windows --out .nsh/out/windows",
     "build:linux": "nsh package --target linux --out .nsh/out/linux",
@@ -24,5 +26,8 @@
   },
   "dependencies": {
     "chess.js": "1.4.0"
+  },
+  "devDependencies": {
+    "onnxruntime-web": "1.31.1"
   }
 }

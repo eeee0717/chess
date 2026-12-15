@@ -1,5 +1,37 @@
 import { expect, open, test } from "nsh/test";
 
+test("names stay left and captures and material lead align right without moving the board", async () => {
+  const app = await open("../App.tsx", { width: 320, height: 800 });
+  const board = app.layout("id:chessboard")!;
+  for (const square of ["e2", "e4", "d7", "d5", "e4", "d5"]) await app.press(`id:${square}`);
+  expect(app.texts()).toContain("+1");
+  const lead = app.layout("id:advantage-w")!;
+  expect(lead.x + lead.width).toBe(board.x + board.width + 3);
+  expect(app.layout("id:captured-w-0")!.x).toBeLessThan(lead.x);
+  expect(app.layout("id:captured-b-0")).toBeNull();
+  await app.press("id:d8");
+  await app.press("id:d5");
+  expect(app.texts()).not.toContain("+1");
+  expect(app.layout("id:chessboard")).toEqual(board);
+  const top = app.layout("id:captured-b-0")!;
+  const bottom = app.layout("id:captured-w-0")!;
+  expect(top.y + top.height).toBeLessThan(board.y);
+  expect(bottom.y).toBeGreaterThan(board.y + board.height);
+  expect(bottom.y + bottom.height).toBeLessThan(app.layout("id:sidebar")!.y);
+  for (const width of [266, 390, 1280]) {
+    await app.setViewport(width, 850);
+    const current = app.layout("id:chessboard")!;
+    const right = current.x + current.width + 3;
+    for (const [name, color] of [["黑方", "b"], ["白方", "w"]]) {
+      const label = app.layout(`text:${name}`)!;
+      const item = app.layout(`id:captured-${color}-0`)!;
+      expect(label.x).toBe(current.x - 3 + 20);
+      expect(Math.abs(label.y + label.height / 2 - item.y - item.height / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs(item.x + item.width - right)).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 test("history appends each new round below the previous one and follows the latest move", async () => {
   const app = await open("../App.tsx", { width: 390, height: 740 });
   for (const square of ["e2", "e4", "e7", "e5", "g1", "f3"]) await app.press(`id:${square}`);

@@ -3,6 +3,92 @@ import { expect, test } from "nsh/test";
 import { openings } from "../src/game/openings";
 import { createGame } from "../src/game/state";
 
+test("exchanges preserve both players' captures until the next game", async () => {
+  const replies = ["e2e4", "e4d5", "b1c3"];
+  const game = createGame(undefined, async () => replies.shift()!);
+  game.start("b");
+  await Promise.resolve();
+  game.choose("d7");
+  game.choose("d5");
+  await Promise.resolve();
+  const first = game.position();
+  expect(first.balance).toBe(1);
+  game.choose("d8");
+  game.choose("d5");
+  game.finish("resign");
+  expect(first.captures).toEqual({ w: ["p"], b: [] });
+  expect(game.position().captures).toEqual({ w: ["p"], b: ["p"] });
+  expect(game.position().balance).toBe(0);
+  game.restart("local");
+  expect(game.position().captures).toEqual({ w: [], b: [] });
+});
+
+test("en passant records the pawn and promotion counts the actual pieces exchanged", () => {
+  const game = createGame();
+  for (const square of ["e2", "e4", "a7", "a6", "e4", "e5", "d7", "d5", "e5", "d6"] as const) game.choose(square);
+  expect(game.position().captures).toEqual({ w: ["p"], b: [] });
+  expect(game.position().balance).toBe(1);
+  const promotion = createGame("1rk5/P7/8/8/8/8/8/4K3 w - - 0 1");
+  promotion.choose("a7");
+  promotion.choose("b8");
+  expect(promotion.position().captures.w).toEqual([]);
+  promotion.play(promotion.promotion().find(move => move.promotion === "q")!);
+  expect(promotion.position().captures.w).toEqual(["r"]);
+  expect(promotion.position().balance).toBe(9);
+  promotion.choose("c8");
+  promotion.choose("b8");
+  expect(promotion.position().captures.b).toEqual(["q"]);
+  expect(promotion.position().balance).toBe(0);
+});
+
+test("only decisive endings show an evaluation and resignation does not imply a lost position", () => {
+  const game = createGame();
+  expect(game.evaluation()).toBeUndefined();
+  game.finish("draw");
+  expect(game.evaluation()).toBeUndefined();
+  game.restart();
+  game.finish("resign");
+  expect(game.evaluation()).toEqual({ bottom: 0.5, label: "子力 0.0" });
+  game.restart();
+  expect(game.evaluation()).toBeUndefined();
+  for (const square of ["f2", "f3", "e7", "e5", "g2", "g4", "d8", "h4"] as const) game.choose(square);
+  expect(game.evaluation()?.bottom).toBe(0);
+  const whiteWins = createGame("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1");
+  expect(whiteWins.evaluation()?.bottom).toBe(1);
+});
+
+test("model values follow the side to move, with the lower player shown in green", async () => {
+  const game = createGame(undefined, async () => "e2e4", async () => 0.368208);
+  game.finish("resign");
+  await Promise.resolve();
+  expect(game.evaluation()?.label).toBe("局面 +1.0");
+  expect(game.evaluation()!.bottom).toBeGreaterThan(0.5);
+  game.start("b");
+  await Promise.resolve();
+  game.finish("resign");
+  await Promise.resolve();
+  expect(game.evaluation()?.label).toBe("局面 -1.0");
+  expect(game.evaluation()!.bottom).toBeGreaterThan(0.5);
+  game.restart("local");
+  game.choose("e2");
+  game.choose("e4");
+  game.finish("resign");
+  await Promise.resolve();
+  expect(game.evaluation()!.bottom).toBeLessThan(0.5);
+});
+
+test("a delayed evaluation cannot update a later resignation on the same board", async () => {
+  const requests: ((value: number | null) => void)[] = [];
+  const game = createGame(undefined, undefined, () => new Promise(resolve => requests.push(resolve)));
+  game.finish("resign");
+  game.restart();
+  game.finish("resign");
+  requests[1](null);
+  requests[0](8);
+  await Promise.resolve();
+  expect(game.evaluation()?.bottom).toBe(0.5);
+});
+
 test("opening follows the position, stays after leaving the book and resets", () => {
   const game = createGame();
   for (const square of ["e2", "e4", "e7", "e5"] as const) game.choose(square);

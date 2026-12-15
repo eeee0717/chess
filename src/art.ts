@@ -8,7 +8,7 @@ function svg(width: number, height: number, drawing: string) {
   return `data:image/svg+xml,${encodeURIComponent(markup)}`;
 }
 
-function chessman(piece: string) {
+function chessman(piece: string, outline = ink) {
   const white = piece === piece.toUpperCase();
   const fill = white ? paper : ink;
   const line = white ? ink : paper;
@@ -34,12 +34,16 @@ function chessman(piece: string) {
   const base = kind === "p"
     ? "M21 47 H43 Q48 47 48 55 H16 Q16 47 21 47Z"
     : "M17 47 H47 Q51 47 52 55 H12 Q13 47 17 47Z";
-  return svg(64, 64, `<g fill="${fill}" stroke="${ink}" stroke-width="3.2">${shapes[kind]}
+  return svg(64, 64, `<g fill="${fill}" stroke="${outline}" stroke-width="3.2">${shapes[kind]}
     <path d="${base}"/><path d="M20 47 H44" stroke="${line}" stroke-width="2.1"/></g>`);
 }
 
 export const pieces = Object.fromEntries(
   Array.from("pnbrqkPNBRQK", piece => [piece, chessman(piece)]),
+);
+
+export const outlinedBlackPieces = Object.fromEntries(
+  Array.from("pnbrq", piece => [piece, chessman(piece, paper)]),
 );
 
 export const trail = (line: string) => svg(96, 56, `
