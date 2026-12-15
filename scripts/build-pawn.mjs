@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { spawnSync } from "node:child_process";
+import { openingReplies } from "./pawn-replies.mjs";
 
 const model = process.env.PAWN_MODEL || (existsSync(".models/pawn.onnx") ? ".models/pawn.onnx" : "models/pawn-412k-180m.onnx");
 if (!existsSync(model)) throw new Error(`找不到 Pawn ONNX 模型 ${model}`);
@@ -30,7 +31,11 @@ for (const [name, path] of files) {
   copyFileSync(path, target);
   if (name.endsWith(".wasm")) writeFileSync(`${target}.gz`, gzipSync(readFileSync(path), { level: 9 }));
 }
-const page = html.replace("</head>", `<meta name="pawn-worker" content="./${directory}/worker.mjs">\n</head>`);
+const replies = await openingReplies(model);
+const bytes = statSync(model).size + statSync(`${root}/${directory}/ort-wasm-simd-threaded.wasm.gz`).size;
+const page = html.replace("</head>", `<meta name="pawn-worker" content="./${directory}/worker.mjs" data-bytes="${bytes}">
+<script type="application/json" id="pawn-replies">${JSON.stringify(replies)}</script>
+</head>`);
 writeFileSync(index, page);
 writeFileSync(`${index}.gz`, gzipSync(page));
 writeFileSync(`${index}.br`, brotliCompressSync(page));

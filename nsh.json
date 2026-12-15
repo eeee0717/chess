@@ -3,7 +3,7 @@
   "id": "io.github.eeee0717.chess",
   "appearance": "system",
   "web": { "host": "src/platform/web/board-host.js" },
-  "capabilities": { "host": ["pawn.available", "pawn.score", "pawn.value"] },
+  "capabilities": { "host": ["pawn.openings", "pawn.prepare", "pawn.score", "pawn.value"] },
   "icon": "assets/icon.png",
   "version": "1.0.0",
   "build": 1,

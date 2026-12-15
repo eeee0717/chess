@@ -4,6 +4,22 @@ import { squareAt } from "../src/board/marks";
 import { pawnOpponent } from "../src/engine/pawn";
 import { createGame } from "../src/game/state";
 
+test("Pawn uses exact legal opening replies before the runtime is ready and falls back on a miss", async () => {
+  const chess = new Chess();
+  chess.move("e4");
+  const fen = chess.fen();
+  let calls = 0;
+  const pawn = pawnOpponent(async ({ indices }) => {
+    calls++;
+    return indices.map(() => 0);
+  }, { [fen]: "d7d5" });
+  expect(await pawn({ fen, legalUci: ["a7a6", "d7d5"] })).toBe("d7d5");
+  expect(calls).toBe(0);
+  expect(await pawn({ fen, legalUci: ["a7a6"] })).toBe("a7a6");
+  expect(await pawn({ fen: new Chess().fen(), legalUci: ["d2d4"] })).toBe("d2d4");
+  expect(calls).toBe(2);
+});
+
 test("Pawn encodes the moving side, castling, legal en passant and queen promotions", async () => {
   const opening = new Chess();
   const start = opening.fen();

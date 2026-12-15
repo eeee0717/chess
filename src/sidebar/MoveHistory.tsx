@@ -1,14 +1,20 @@
 import { Image, Scroll, type ScrollRef, Text, token, View } from "nsh";
 import { Icon } from "nsh-icon";
 import { BookOpen } from "nsh-icon-lucide";
-import { Button } from "nsh-neobrutalism";
+import { Button, Progress } from "nsh-neobrutalism";
 import { trail } from "../art";
 import type { Game } from "../game/state";
 import { ink, panel, paper } from "../theme";
 
-export function MoveHistory(props: { game: Game; challenge?: () => void }) {
+export function MoveHistory(props: { game: Game; challenge?: () => void; progress: number | null }) {
   const state = props.game.position;
   const moves = () => state().moves;
+  const loading = () => props.progress !== null && props.game.player() && !state().over;
+  const status = () => {
+    if (props.game.failed()) return "Pawn 出错";
+    if (!props.game.computerTurn()) return state().status;
+    return loading() ? "Pawn 加载中" : "Pawn 思考中";
+  };
   let history: ScrollRef | undefined;
   const showLatest = () => history?.scrollToEnd({ animated: false });
   return (
@@ -17,8 +23,17 @@ export function MoveHistory(props: { game: Game; challenge?: () => void }) {
         <Icon icon={BookOpen} size={20} strokeWidth={2.3} />
         <Text class="flex-1 font-bold text-base line-clamp-2" adjustsFontSizeToFit>{state().opening}</Text>
         {!state().over && <View class="size-3 border-2 border-foreground rounded-full" style={{ backgroundColor: state().white ? paper : ink }} />}
-        <Text class="text-sm font-bold">{props.game.failed() ? "Pawn 出错" : props.game.computerTurn() ? "Pawn 思考中" : state().status}</Text>
+        <Text class="text-sm font-bold">{status()}</Text>
       </View>
+      {loading() && (
+        <View testID="pawn-loading" class="gap-2 px-3 py-2 bg-background border-b-2 border-border shrink-0">
+          <View class="flex-row items-center justify-between">
+            <Text class="font-bold text-sm">{props.progress === 100 ? "正在初始化 Pawn" : "正在加载 Pawn 模型"}</Text>
+            <Text class="font-bold text-sm">{props.progress === -1 ? "" : `${props.progress}%`}</Text>
+          </View>
+          <Progress accessibilityLabel="Pawn 加载进度" value={props.progress ?? 0} indeterminate={props.progress === -1} trackClass="h-3" />
+        </View>
+      )}
       {state().result && moves().length > 0 && (
         <View class="flex-row items-center justify-between px-5 h-12 bg-primary text-primary-foreground border-b-2 border-border">
           <Text class="font-bold">{state().result?.reason}</Text>

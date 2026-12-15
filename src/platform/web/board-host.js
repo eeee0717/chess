@@ -1,36 +1,65 @@
 export function createHost(player) {
-  const source = typeof document !== "undefined" && document.querySelector('meta[name="pawn-worker"]')?.content;
+  const source = typeof document !== "undefined" && document.querySelector('meta[name="pawn-worker"]');
   let worker;
+  let preparing;
   let cancelScore;
-  const host = {
-    call(name, input) {
-      if (name === "pawn.available") return !!source && typeof Worker !== "undefined";
-      if (!source || (name !== "pawn.score" && name !== "pawn.value")) throw new Error(`Unknown host call ${name}`);
-      cancelScore?.();
-      const timeout = worker ? 25000 : 120000;
-      worker ??= new Worker(new URL(source, document.baseURI), { type: "module" });
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => fail("Pawn timed out"), timeout);
-        function finish() {
+  let latest = 0;
+  function request(input) {
+    return new Promise((resolve, reject) => {
+      const timeout = () => setTimeout(() => fail("Pawn timed out"), input.prepare ? 45000 : 25000);
+      let timer = timeout();
+      function finish() {
+        clearTimeout(timer);
+        cancelScore = undefined;
+        worker.onmessage = worker.onerror = null;
+      }
+      function fail(message) {
+        finish();
+        worker.terminate();
+        worker = undefined;
+        reject(new Error(message));
+      }
+      if (!input.prepare) cancelScore = () => fail("Pawn request superseded");
+      worker.onerror = event => fail(event.message);
+      worker.onmessage = ({ data }) => {
+        if (data.error) return fail(data.error);
+        if (data.progress !== undefined) {
           clearTimeout(timer);
-          cancelScore = undefined;
-          worker.onmessage = worker.onerror = null;
+          timer = timeout();
+          player.hostEvent("pawn.progress", data.progress);
+          return;
         }
-        function fail(message) {
-          finish();
-          worker.terminate();
-          worker = undefined;
-          reject(new Error(message));
-        }
-        cancelScore = () => fail("Pawn request superseded");
-        worker.onerror = event => fail(event.message);
-        worker.onmessage = ({ data }) => {
-          if (data.error) return fail(data.error);
-          finish();
-          resolve(name === "pawn.value" ? data.value : data.scores);
-        };
-        worker.postMessage(input);
-      });
+        finish();
+        resolve(data);
+      };
+      worker.postMessage(input);
+    });
+  }
+
+  function prepare() {
+    if (!worker) {
+      worker = new Worker(new URL(source.content, document.baseURI), { type: "module" });
+      player.hostEvent("pawn.progress", 0);
+      preparing = request({ prepare: true, bytes: Number(source.dataset.bytes) })
+        .finally(() => player.hostEvent("pawn.progress", null));
+    }
+    return preparing;
+  }
+
+  const host = {
+    async call(name, input) {
+      if (name === "pawn.openings") {
+        if (!source || typeof Worker === "undefined") return null;
+        return JSON.parse(document.getElementById("pawn-replies")?.textContent ?? "{}");
+      }
+      if (source && name === "pawn.prepare") return prepare();
+      if (!source || (name !== "pawn.score" && name !== "pawn.value")) throw new Error(`Unknown host call ${name}`);
+      const ticket = ++latest;
+      cancelScore?.();
+      await prepare();
+      if (ticket !== latest) throw new Error("Pawn request superseded");
+      const data = await request(input);
+      return name === "pawn.value" ? data.value : data.scores;
     },
   };
   if (typeof document === "undefined") return host;

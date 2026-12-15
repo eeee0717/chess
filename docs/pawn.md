@@ -5,7 +5,9 @@
 ### 当前实现与换模
 
 - `bun run dev:pawn` 调用 [构建脚本](../scripts/build-pawn.mjs)，依次查找 `PAWN_MODEL`、`.models/pawn.onnx` 和 `models/pawn-412k-180m.onnx`。GitHub Pages 固定使用最后一份 412K 权重。模型、Worker 和 ORT 运行文件一起计算摘要，生成独立的资源目录。普通 Web 包没有人机入口，也不包含这些文件。
-- [对局模块](../src/game/state.ts) 只接收一个异步对手。[Pawn 编码器](../src/engine/pawn.ts) 决定如何把 FEN 和合法走法转成输入，并从分数选出走法。[Web 宿主](../src/platform/web/board-host.js) 负责请求和超时，[Worker](../src/platform/web/pawn-worker.mjs) 在第一次需要走棋时创建并复用单线程 WASM 会话。每步一次策略推理，没有搜索或价值重排。
+- [对局模块](../src/game/state.ts) 只接收一个异步对手。[Pawn 编码器](../src/engine/pawn.ts) 将 FEN 和合法走法转成输入，按策略分数选着，没有搜索或价值重排。
+- 构建时，[开局应手脚本](../scripts/pawn-replies.mjs) 使用同一个模型遍历玩家的所有合法开局选择，分别为执白、执黑的 Pawn 预计算前两次落子。应手随页面发布，仅在完整 FEN 匹配且走法合法时使用。更换模型后重新生成。
+- 进入人机模式时，[Web 宿主](../src/platform/web/board-host.js) 在后台启动 [Worker](../src/platform/web/pawn-worker.mjs)，按模型和压缩运行库的下载字节显示进度。下载完成后显示初始化状态。未命中预计算应手的局面等待同一个单线程 WASM 会话就绪，再实时推理。
 - 同协议的新模型只需替换文件并重新构建。即使张量形状相同，也要核对黑方视角、易位位序、过路兵和升变映射。若模型需要额外的攻击特征，优先尝试在导出图内计算，或为新输入单独实现编码器和运行适配，保留对局接口。
 - `pawn-412k-180m` 使用 `CompressedPawn`，关闭训练专用的应手头，4 个共享块循环 3 轮。导出 FP32 双输出 ONNX 后去除调试元数据，合并相同的常量，文件为 1,790,873 字节（1.71 MiB）。在本机 Chrome 中，128 个样本的最终首选均与该模型的 PyTorch 输出一致，`value` 的最大绝对误差约为 `6.05 × 10⁻⁶`。
 - 原 `pawn-combo-180m` 双输出文件约 4.62 MiB。若已将其保存为 `.models/pawn-combo-180m.onnx`，运行 `PAWN_MODEL=.models/pawn-combo-180m.onnx bun run dev:pawn` 即可临时切回。原策略单输出版本和对照样本见[推理调研](pawn-inference-research.md)。
@@ -49,7 +51,7 @@ type Opponent = (position: {
 | 点击、拖动与升变 | 棋盘统一读取 `canHumanMove`，对局模块也复核操作来源。收回 `Board.tsx` 直接写 `selected` 的入口。人类保留四种升变，完成选择后才交给 Pawn。 |
 | 新对局和结束 | 用局面快照对象的身份校验返回结果，复核行棋方和终局状态。即使重开后 FEN 完全相同，旧结果也不能落子。 |
 | 投降与和棋 | 人机投降按玩家颜色判负，包括电脑思考期间。首版建议保留规则自动和棋，暂不提供向电脑协议求和。同屏模式保留原交互。 |
-| 加载失败、超时或非法返回 | 保留当前局面和棋谱，允许重试，或通过「新对局」重新开始。新 Worker 首次请求允许 120 秒下载并初始化，后续请求限时 25 秒。失败或超时后销毁 Worker。 |
+| 加载失败、超时或非法返回 | 保留当前局面和棋谱，允许重试，或通过「新对局」重新开始。加载时连续 45 秒没有进度更新会超时，单次推理限时 25 秒。失败或超时后销毁 Worker。 |
 
 ## 同一份模型，两个运行环境
 

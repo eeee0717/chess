@@ -23,8 +23,10 @@ export function pawnInput(fen: string): Input {
   return { pieces, aux: [castle, ep === "-" ? 0 : ep.charCodeAt(0) - 96] };
 }
 
-export function pawnOpponent(score: Score): Opponent {
+export function pawnOpponent(score: Score, replies?: Record<string, string>): Opponent {
   return async ({ fen, legalUci }) => {
+    const reply = replies?.[fen];
+    if (reply && legalUci.includes(reply)) return reply;
     const black = fen.split(" ")[1] === "b";
     const square = (uci: string, offset: number) =>
       (uci.charCodeAt(offset) - 97 + 8 * (Number(uci[offset + 1]) - 1)) ^ (black ? 56 : 0);
