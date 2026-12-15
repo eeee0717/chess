@@ -4,7 +4,7 @@
 
 ### 当前实现与换模
 
-- `bun run dev:pawn` 调用 [构建脚本](../scripts/build-pawn.mjs)，从 `.models/pawn.onnx` 或 `PAWN_MODEL` 读取本地权重。模型、Worker 和 ORT 运行文件一起计算摘要，生成独立的资源目录。普通 Web 包没有人机入口，也不包含这些文件。
+- `bun run dev:pawn` 调用 [构建脚本](../scripts/build-pawn.mjs)，依次查找 `PAWN_MODEL`、`.models/pawn.onnx` 和 `models/pawn-412k-180m.onnx`。GitHub Pages 固定使用最后一份 412K 权重。模型、Worker 和 ORT 运行文件一起计算摘要，生成独立的资源目录。普通 Web 包没有人机入口，也不包含这些文件。
 - [对局模块](../src/game/state.ts) 只接收一个异步对手。[Pawn 编码器](../src/engine/pawn.ts) 决定如何把 FEN 和合法走法转成输入，并从分数选出走法。[Web 宿主](../src/platform/web/board-host.js) 负责请求和超时，[Worker](../src/platform/web/pawn-worker.mjs) 在第一次需要走棋时创建并复用单线程 WASM 会话。每步一次策略推理，没有搜索或价值重排。
 - 同协议的新模型只需替换文件并重新构建。即使张量形状相同，也要核对黑方视角、易位位序、过路兵和升变映射。若模型需要额外的攻击特征，优先尝试在导出图内计算，或为新输入单独实现编码器和运行适配，保留对局接口。
 - `pawn-412k-180m` 使用 `CompressedPawn`，关闭训练专用的应手头，4 个共享块循环 3 轮。导出 FP32 双输出 ONNX 后去除调试元数据，合并相同的常量，文件为 1,790,873 字节（1.71 MiB）。在本机 Chrome 中，128 个样本的最终首选均与该模型的 PyTorch 输出一致，`value` 的最大绝对误差约为 `6.05 × 10⁻⁶`。

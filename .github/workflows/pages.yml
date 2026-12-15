@@ -1,0 +1,50 @@
+name: Deploy Chess to GitHub Pages
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      PAWN_MODEL: models/pawn-412k-180m.onnx
+      CC_wasm32_unknown_unknown: clang
+      AR_wasm32_unknown_unknown: llvm-ar
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify Pawn 412K
+        run: echo "40c5bd539f125bc816d7ed4940c463f6160370d8bd7050ef8443f7a9cc48e148  $PAWN_MODEL" | sha256sum --check
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: v0.9.0
+          components: web
+      - run: bun install --frozen-lockfile
+      - run: bun run build:pawn
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .nsh/pawn-web/Chess
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

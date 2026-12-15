@@ -2,7 +2,9 @@
 
 用 NSH 和 `nsh-neobrutalism` 构建的跨端同屏双人国际象棋应用。桌面端、手机端和 Web 共用一个入口，`chess.js` 在本地处理走棋和终局判断。对局仅保存在内存中，无需 Pawn 或后端。项目不提供 TUI 版本。
 
-Web 版可选用 [Pawn 本地人机模式](docs/pawn.md)。普通构建只包含同屏对战，不需要模型文件。
+[在线挑战 Pawn 412K](https://eeee0717.github.io/chess/) · [人机对战设计](docs/pawn.md)
+
+网页版在浏览器本地推理。普通构建只包含同屏对战，不需要模型文件。
 
 ## 快速开始
 
@@ -21,11 +23,13 @@ bun run dev
 
 ## 本机挑战 Pawn
 
-将符合[模型协议](docs/pawn.md#首版模型协议)的 ONNX 文件放入 `.models/pawn.onnx`，运行 `bun run dev:pawn`，打开 `http://127.0.0.1:8766/`。也可以用环境变量 `PAWN_MODEL` 指定文件。模型尚未随仓库发布。
+运行 `bun run dev:pawn`，打开 `http://127.0.0.1:8766/`。默认使用仓库中的 `models/pawn-412k-180m.onnx`。在本地测试其他[兼容模型](docs/pawn.md#首版模型协议)时，可以将文件放入 `.models/pawn.onnx`，或用优先级最高的环境变量 `PAWN_MODEL` 指定文件。
 
 点击「挑战 Pawn」直接开局，每局随机分配黑白，玩家的棋子始终在下方。「新对局」沿用当前模式，旁边的双向箭头可切换人机对战和同屏双人。直接在初始棋盘上落子仍是同屏双人。首次需要 Pawn 走棋或评估投降局面时浏览器才加载推理库和权重。人机对局支持投降和规则自动和棋，协议和棋仅用于同屏双人。
 
 `bun run build:pawn` 生成 `.nsh/pawn-web/Chess/`，其中包含可下载的完整权重。仅在允许公开模型时发布此目录。日常 `bun run build` 和 `bun run dev:web` 不会读取本地模型。
+
+线上版本通过 GitHub Actions 的 [Deploy Chess to GitHub Pages](https://github.com/eeee0717/chess/actions/workflows/pages.yml) 手动发布。工作流固定使用仓库中的 412K 模型，校验 SHA-256 后构建，只上传站点目录。
 
 ## 运行与打包
 

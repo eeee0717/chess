@@ -3,8 +3,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { spawnSync } from "node:child_process";
 
-const model = process.env.PAWN_MODEL || ".models/pawn.onnx";
-if (!existsSync(model)) throw new Error("请将 Pawn ONNX 模型放到 .models/pawn.onnx，或设置 PAWN_MODEL");
+const model = process.env.PAWN_MODEL || (existsSync(".models/pawn.onnx") ? ".models/pawn.onnx" : "models/pawn-412k-180m.onnx");
+if (!existsSync(model)) throw new Error(`找不到 Pawn ONNX 模型 ${model}`);
 const files = new Map([
   ["pawn.onnx", model],
   ["worker.mjs", "src/platform/web/pawn-worker.mjs"],
